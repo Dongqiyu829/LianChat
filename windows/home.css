@@ -1,0 +1,23 @@
+html,body{height:100%;overflow:auto;background:#fafbf9}
+#welcome{display:grid;grid-template-columns:1fr;place-items:center;min-height:100%;height:auto;background:inherit;padding:32px 22px}
+.choices{width:min(100%,360px)}
+.choices header{padding:0;min-height:0;justify-content:center;gap:12px}
+.choices h1{margin:0;font-size:26px;font-weight:600;letter-spacing:2px}
+#connect{margin:40px 0 32px}
+#connect label{display:block;font-size:13px;margin-bottom:7px;color:#52615a}
+#connect input{background:white;border:1px solid #d4dcd7;padding:11px 13px}
+#connect input:focus{border-color:#1c805f;box-shadow:0 0 0 3px #e5f2eb}
+#connect .primary{display:flex;width:100%;padding:11px;margin-top:14px;background:#197355}
+#connect .primary:hover{background:#125a43}
+#error{display:block;margin-top:6px;color:#a33626;font-size:13px}
+nav{border-top:1px solid #e2e7e4;padding-top:10px}
+.choices a{display:flex;align-items:center;gap:15px;padding:13px 10px;font-weight:500;text-decoration:none;color:#233b32;border-radius:9px;font-size:15px}
+.choices a:hover{background:#eff3ef}
+.choices a svg{color:#48675c}
+.choices b{margin-left:auto;font-weight:400;color:#788a82;font-size:22px}
+.choices small{display:block;font-weight:400;font-size:12px;margin-top:2px;color:#687970}
+#about{display:block;margin:36px auto 0;font-size:12px;color:#63776e}
+#notice{width:min(550px,92vw)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 monospace}
+summary{cursor:pointer}
+@media(max-height:570px){#welcome{padding:20px}#connect{margin:24px 0}#about{margin-top:14px}}

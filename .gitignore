@@ -12,4 +12,6 @@ npm.json
 *.zip
 *.lian
 test-output/
+/windows/out/
+/windows/bin/
 *.sqlite*

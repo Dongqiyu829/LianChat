@@ -1,10 +1,11 @@
-import {api,register} from './api.mjs'
+import {api,register,offline} from './api.mjs'
 import {identity,signer,seal,id,encryptFile} from './crypto.mjs'
 
 // Local, disposable accounts only. This module never loads on private servers.
 export async function seed(info,scope) {
-  if(!info.demo||location.hostname!=='127.0.0.1') throw Error('模拟环境不可用')
-  const store='demo-'+scope, old=localStorage.getItem(store)
+  if(!info.demo||(!offline&&location.hostname!=='127.0.0.1')) throw Error('模拟环境不可用')
+  const storage=offline?sessionStorage:localStorage
+  const store='demo-'+scope, old=storage.getItem(store)
   if(old) return JSON.parse(old)
   const server=info.server, accounts=[],keys=[]
   const randomSuffix=(await api('info')).server.slice(-3)
@@ -47,6 +48,6 @@ export async function seed(info,scope) {
   await say(group,1,'路线整理好了，大家看看。',6)
   await say(group,0,'收到，周六见！',2)
   const result={accounts,group}
-  localStorage.setItem(store,JSON.stringify(result))
+  storage.setItem(store,JSON.stringify(result))
   return result
 }

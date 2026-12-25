@@ -1,18 +1,29 @@
-# 涟信 LianChat · 0.1.0-beta.1
+# 信道 · 0.1.0-beta.2
 
 一款面向熟人小组的轻量自托管通讯工具。私聊、固定成员群聊和文件传输助手共用一个界面。浏览器端签名和加密，服务端负责转发、权限检查和存放密文。
 
-**公开测试版。请只用模拟账号与非敏感文件。** 尚无独立安全审计。没有官方公共服务器，也没有上架应用商店。
+**测试版。请只用模拟账号与非敏感文件。** 尚无独立安全审计。没有官方公共服务器，也没有上架应用商店。
 
-[下载 Windows 测试包](https://github.com/Dongqiyu829/LianChat/releases/tag/v0.1.0-beta.1) · [集成接口](docs/INTEGRATION.md) · [安全边界](docs/SECURITY.md) · [测试记录](docs/TESTS.md) · [第三方许可](docs/THIRD_PARTY.md)
+[Windows 单文件版](docs/WINDOWS.md) · [集成接口](docs/INTEGRATION.md) · [安全边界](docs/SECURITY.md) · [测试记录](docs/TESTS.md) · [第三方许可](docs/THIRD_PARTY.md)
 
 ![模拟群聊](docs/desktop.png)
 
 [查看手机布局](docs/phone.png)
 
-## 三分钟试用
+## Windows 单文件版
 
-Windows 已安装 Python 3.12 时，解压发布页的 Windows-Python312 压缩包，双击 **Start-Demo.cmd**。保留终端，浏览器会打开 http://127.0.0.1:8817 。按 Ctrl+C 停止。
+双击 **信道.exe**。只需此文件和系统的 WebView2 运行时。无需 Python、管理员权限、浏览器插件或本机服务器。
+
+- 填写受信任的 HTTPS 站点地址，可与同站的手机和网页账号聊天。
+- 选「本机文件助手」可加密保存本机文件与笔记，不联网同步。请记住密码，另存重要文件。
+- 选「模拟聊天」可直接体验，关闭窗口后重置。按 Ctrl + Shift + H 返回首页。
+- 首次使用桌面版时，原网页账号需要在相同服务器导入 .lian 备份。
+
+构建和验收见 [Windows 说明](docs/WINDOWS.md)。下方 Python 步骤只用于运行独立服务端。
+
+## 浏览器与本机服务试用
+
+Windows 已安装 Python 3.12 时，解压 Windows-Python312 服务端压缩包，双击 **Start-Demo.cmd**。保留终端，浏览器会打开 http://127.0.0.1:8817 。按 Ctrl+C 停止。
 
 - 在「周末漫游计划」下载示例文件，或拖入自己的测试文件。也可以用文件夹按钮选择文件。
 - 在同一个浏览器再开一个标签页，在头像或设置里切换为「林夏」，试试互发消息和语音。语音会请求麦克风权限。手机布局先点左上角返回，再打开设置。
@@ -37,7 +48,7 @@ python server.py --demo --open
 
 ## 三端与独立服务器
 
-Windows 使用 Edge 或 Chrome，Android 使用 Chrome，iOS 使用 Safari。打开自己信任的 HTTPS 站点，通过浏览器的安装或添加到主屏幕功能使用。三端共用 Web 客户端和系统浏览器，不包含 EXE、APK、IPA 或内置浏览器。仅在 Windows Edge 和移动尺寸模拟环境完成了自动化验证。
+Windows 使用信道.exe、Edge 或 Chrome，Android 使用 Chrome，iOS 使用 Safari。手机打开受信任的 HTTPS 站点，可添加到主屏幕。目前没有 APK 或 IPA，手机只有移动尺寸模拟测试。
 
 站点首页就是登录入口。用户可以用同一份软件搭建主站和独立站，分别使用不同的 HTTPS 域名、数据卷、邀请口令和密钥。设置里的「连接其他服务器」只打开目标站点。无跨站帐号登录、消息桥接或身份同步。单个浏览器中可用独立标签页同时打开不同站点。
 

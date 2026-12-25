@@ -8,10 +8,10 @@ import tempfile
 
 base=Path(__file__).resolve().parent
 os.chdir(base)
-dest=Path('LianChat-0.1.0-beta.1-Windows-Python312.zip')
+dest=Path('Xindao-0.1.0-beta.2-Windows-Python312.zip')
 files=[Path(x) for x in (
     'Start-Demo.cmd','Start-Private.cmd','server.py','requirements.txt','README.md','LICENSE',
-    'docs/INTEGRATION.md','docs/SECURITY.md','docs/TESTS.md','docs/THIRD_PARTY.md',
+    'docs/INTEGRATION.md','docs/WINDOWS.md','docs/SECURITY.md','docs/TESTS.md','docs/THIRD_PARTY.md',
     'web/index.html','web/style.css','web/api.mjs','web/app.mjs','web/ui.mjs','web/calls.mjs',
     'web/crypto.mjs','web/demo.mjs','web/logo.svg','web/icon192.png','web/icon512.png',
     'web/app.webmanifest','web/vendor/GPL-3.0','web/vendor/LICENSE','web/vendor/openpgp.min.mjs',

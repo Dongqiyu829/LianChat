@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>信道</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/home.css">
+<link rel="icon" href="/logo.svg">
+</head>
+<body>
+<main id="welcome">
+ <section class="choices">
+  <header><img src="/logo.svg" width="42" height="42" alt=""><h1>信道</h1></header>
+  <form id="connect">
+   <label for="address">服务器地址</label>
+   <input id="address" type="url" autocomplete="off" spellcheck="false" placeholder="https://chat.example.org" required>
+   <span id="error" role="alert" hidden></span>
+   <button class="primary" type="submit">连接</button>
+  </form>
+  <nav>
+   <a href="https://local.lianchat.invalid/" id="local">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7q0-3 2-3h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Zm1 3h18"/></svg>
+    <span>本机文件助手<small>加密保存笔记和文件，仅此电脑可用</small></span><b>›</b>
+   </a>
+   <a href="https://demo.lianchat.invalid/" id="sample">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 8 0 1 1-17 4l-1 5 5-2M3 11a9 8 0 0 1 18 0M8 11h.1M12 11h.1M16 11h.1"/></svg>
+    <span>模拟聊天<small>离线体验，关闭窗口后重置</small></span><b>›</b>
+   </a>
+  </nav>
+  <button id="about">关于信道 · 测试版</button>
+ </section>
+</main>
+<dialog id="notice"><header><b>关于信道</b><button id="done">关闭</button></header>
+<div id="content"><p>Windows x64 · 0.1.0-beta.2</p>
+<p>本版本尚未通过独立安全审计。请仅连接你信任的站点。私钥长期使用，消息没有前向保密。请勿传输敏感资料。</p>
+<p>本机文件助手没有云端副本。请保存好密码并另存重要文件。模拟角色仅供测试。按 Ctrl + Shift + H 可回到首页并锁定会话。</p>
+<details><summary>开源组件和第三方许可</summary><pre id="licenses"></pre></details></div></dialog>
+<script type="module" src="/home.mjs"></script>
+</body></html>

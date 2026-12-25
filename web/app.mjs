@@ -1,4 +1,4 @@
-import {api,register} from './api.mjs'
+import {api,register,desktop,offline} from './api.mjs'
 import {identity,signer,wrap,unwrap,fingerprint,seal,open,encryptFile,decryptFile,id} from './crypto.mjs'
 import {$,el,btn,toast,guard,icon,avatar,modal,close,save,switchServer} from './ui.mjs'
 import {createCalls} from './calls.mjs'
@@ -23,13 +23,16 @@ function gate(useLocal=true) {
   $('#login').hidden=false
   $('#password').value=''
   $('#newFields').hidden=!!vault
-  $('#unlock').textContent=vault?'解锁涟信':'创建账号'
+  $('#unlock').textContent=vault?'解锁信道':'创建账号'
   $('#hint').textContent=vault?'本设备已保存加密账号。':'密码只在本地使用，创建后请导出加密备份。'
   $('#resetGate').textContent=vault?'创建其他账号':'返回本机账号'
-  $('#resetGate').hidden=!localStorage.getItem(storage)
+  $('#resetGate').hidden=offline||!localStorage.getItem(storage)
+  if(offline)$('#hint').textContent=vault?'解锁本机的加密笔记和文件。':'本机仅支持一个账号。密码无法找回，请妥善保管。'
 }
 $('#resetGate').onclick=()=>gate(!vault)
-$('.switch').onclick=switchServer
+const chooseServer=desktop?()=>location.replace('https://home.lianchat.invalid/'):switchServer
+if(desktop)$('.switch').textContent='返回首页'
+$('.switch').onclick=chooseServer
 $('#importBtn').onclick=()=>$('#backupFile').click()
 $('#backupFile').onchange=guard(async e=>{
   const file=e.target.files[0]
@@ -82,7 +85,16 @@ async function start() {
   if(info.origin!==location.origin)throw Error('服务器来源不匹配')
   scope=info.origin+'/'+info.server
   storage='lian:'+scope
-  $('#server').textContent=location.host
+  $('#server').textContent=offline?'本机文件助手':location.host
+  if(offline){
+    $('#invite').parentElement.hidden=true
+    $('#dial').hidden=true
+    if(!info.demo){
+      $('#contacts').hidden=true
+      $('#newChat').hidden=true
+      $('#inbox header b').textContent='本机'
+    }
+  }
   if(!info.demo) {
     if(!localStorage.getItem(storage)&&localStorage.getItem(storage+'-pending')) {
       const data=localStorage.getItem(storage+'-pending')
@@ -114,11 +126,12 @@ async function enter() {
   $('#badge').textContent=demo?'模拟':''
   $('#badge').hidden=!demo
   show(rooms[demo?.group]||sorted()[0],false)
-  poll()
+  if(offline)status(true)
+  else poll()
 }
 function status(ok) {
   $('#host').classList.toggle('offline',!ok)
-  $('#host span').textContent=ok?(demo?'本机模拟服务器':location.host):'已断开 · 正在重连'
+  $('#host span').textContent=ok?(demo?'本机模拟环境':offline?'仅保存在此电脑':location.host):'已断开 · 正在重连'
 }
 async function poll() {
   clearTimeout(timer)
@@ -234,7 +247,8 @@ function show(r,reading=true) {
   if(isReading(r))r.unread=0
   $('#title').textContent=title(r)
   $('#subtitle').textContent=r.kind==='group'?r.members.length+' 位成员':r.kind==='assistant'?'在自己的设备间传输文件':'私聊 · AI 已禁用'
-  $('#dial').hidden=r.kind==='assistant'||r.members.length>4
+  if(offline&&!demo)$('#subtitle').textContent='仅保存在此电脑'
+  $('#dial').hidden=offline||r.kind==='assistant'||r.members.length>4
   input.value=drafts[r.id]||''
   renderList()
   renderThread(true)
@@ -362,19 +376,28 @@ function details() {
   for(const m of r.members)content.append(el('strong','',users[m].name+(m===a.id?'（我）':'')),el('code','',fingerprintText(users[m])))
 }
 async function settings() {
-  const box=modal('账号与服务器',el('strong','',a.name),el('small','',info.origin),el('code','',fingerprintText(users[a.id])))
+  const box=modal('账号与服务器',el('strong','',a.name),el('small','',offline?(demo?'模拟体验':'本机文件助手'):info.origin),el('code','',fingerprintText(users[a.id])))
   if(!demo) {
-    box.append(btn('导出加密账号备份',()=>save(vault,'LianChat-'+a.id.slice(0,8)+'.lian'),'primary'),
+    if(offline)box.append(el('small','','账号备份只含凭据，不包含文件和笔记。请另存重要内容。'))
+    box.append(btn('导出加密账号备份',()=>save(vault,'信道-'+a.id.slice(0,8)+'.lian'),'primary'),
       btn('锁定账号',()=>location.reload()))
   } else {
-    box.append(el('small','','模拟数据仅供体验。可在另一个标签页切换角色测试通话。'))
+    box.append(el('small','',offline?'模拟角色仅供体验，关闭窗口后重置。':'模拟数据仅供体验。可在另一个标签页切换角色测试通话。'))
     demo.accounts.forEach((u,i)=>box.append(btn('切换为 '+u.name,()=>{sessionStorage.setItem('demo-index',i);location.reload()})))
   }
-  box.append(btn('连接其他服务器',switchServer))
-  if(!demo) {
+  box.append(btn(desktop?'锁定并返回首页':'连接其他服务器',chooseServer))
+  if(!demo&&!offline) {
     const {items}=await (await fetch('/integration/v1/services',{credentials:'omit',redirect:'error'})).json()
     for(const item of items) {
       if(new URL(item.url).protocol!=='https:')continue
+      if(desktop){
+        const url=el('input')
+        url.readOnly=true
+        url.value=item.url
+        url.onclick=()=>url.select()
+        box.append(el('small','','服务器推荐 · '+item.title+'（复制到浏览器打开）'),url)
+        continue
+      }
       const link=el('a','',item.title+' ↗')
       link.href=item.url;link.rel='noreferrer noopener';link.target='_blank'
       box.append(el('small','','服务器推荐服务'),link)
@@ -407,7 +430,7 @@ $('#thread').ondrop=e=>{e.preventDefault();sendFile(e.dataTransfer.files[0])}
 input.onpaste=e=>{if(e.clipboardData.files.length){e.preventDefault();sendFile(e.clipboardData.files[0])}}
 $('#dial').onclick=guard(()=>calls.dial(active))
 document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&active) {
+  if(!document.hidden&&active&&!offline) {
     if(isReading(active))active.unread=0
     renderList()
     poll()
@@ -415,4 +438,4 @@ document.addEventListener('visibilitychange',()=>{
 })
 window.addEventListener('pagehide',()=>calls?.stop())
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-start().catch(e=>{$('#server').textContent='启动失败 · '+e.message;console.error(e)})
+start().catch(e=>{$('#server').textContent=desktop&&!offline?'无法连接服务器，请检查地址和网络后返回首页重试。':'启动失败 · '+e.message;console.error(e)})

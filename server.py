@@ -1,4 +1,4 @@
-"""LianChat. One process and one data directory per origin."""
+"""Xindao. One process and one data directory per origin."""
 import argparse
 import base64
 import hashlib
@@ -308,7 +308,7 @@ if __name__=='__main__':
         check(string(turn[0],r'turns?:[a-zA-Z0-9.-]+:[0-9]+(\?transport=(tcp|udp))?') and len(turn[1])>=32)
     cards=services(os.getenv('SERVICE_TITLE',''),os.getenv('SERVICE_URL','')) if not tmp else None
     application=App(tmp.name if tmp else os.getenv('LIAN_DATA','data'),origin,invite,args.demo,cards,turn)
-    print('LianChat', 'DEMO' if tmp else 'PRIVATE',origin,flush=True)
+    print('Xindao', 'DEMO' if tmp else 'PRIVATE',origin,flush=True)
     if args.open:
         import webbrowser
         threading.Timer(1,webbrowser.open,args=(origin,)).start()

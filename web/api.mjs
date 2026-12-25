@@ -1,3 +1,5 @@
+export const desktop=!!globalThis.document?.querySelector('meta[name=lian-windows]')
+export const offline=desktop&&['https://demo.lianchat.invalid','https://local.lianchat.invalid'].includes(location.origin)
 export const errors={
   account_exists:'名称已被使用',wrong_server:'服务器身份已改变',invalid_invite:'邀请口令错误',
   unauthorized:'账号凭证已失效',rate_limited:'操作过于频繁，请稍后再试',quota:'已达到 256 MiB 文件配额',
@@ -5,6 +7,7 @@ export const errors={
   storage_unavailable:'服务器存储暂不可用',duplicate:'消息已提交',not_found:'没有找到该内容'
 }
 export async function api(path,account,body) {
+  if(offline)return (await import('./local.mjs')).localApi(path,account,body)
   const headers={}
   if(account) headers.Authorization='Bearer '+account.token
   if(body) headers['Content-Type']='application/json'
