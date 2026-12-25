@@ -8,7 +8,7 @@ import tempfile
 
 base=Path(__file__).resolve().parent
 os.chdir(base)
-dest=Path('Xindao-0.1.0-beta.2-Windows-Python312.zip')
+dest=Path('Xindao-0.1.0-beta.3-Windows-Python312.zip')
 files=[Path(x) for x in (
     'Start-Demo.cmd','Start-Private.cmd','server.py','requirements.txt','README.md','LICENSE',
     'docs/INTEGRATION.md','docs/WINDOWS.md','docs/SECURITY.md','docs/TESTS.md','docs/THIRD_PARTY.md',

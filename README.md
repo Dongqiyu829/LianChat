@@ -1,4 +1,4 @@
-# 信道 · 0.1.0-beta.2
+# 信道 · 0.1.0-beta.3
 
 一款面向熟人小组的轻量自托管通讯工具。私聊、固定成员群聊和文件传输助手共用一个界面。浏览器端签名和加密，服务端负责转发、权限检查和存放密文。
 
@@ -12,14 +12,16 @@
 
 ## Windows 单文件版
 
-双击 **信道.exe**。只需此文件和系统的 WebView2 运行时。无需 Python、管理员权限、浏览器插件或本机服务器。
+从 [GitHub 预发布页](https://github.com/Dongqiyu829/LianChat/releases/tag/v0.1.0-beta.3) 下载 Windows x64 版 **信道.exe**，核对[校验值](docs/WINDOWS.md)后双击打开。通用版约 383 KiB，需要系统的 [WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。无需 Python、管理员权限、浏览器插件或本机服务器。此测试版尚未签名，请勿关闭系统防护。
 
-- 填写受信任的 HTTPS 站点地址，可与同站的手机和网页账号聊天。
+- 通用版填写可信 HTTPS 站点地址，可选「启动时连接此服务器」。主站版首次打开会直达该站的注册或解锁界面。选择「切换服务器或离线使用」即可返回首页。
+- 分享时只需发送信道.exe。新用户加入已部署的服务器时，另行提供邀请口令。不要发送自己的 .lian 账号备份或本地密码。
+- 新版本仅在应用内提示。用户可自行前往 [GitHub 发布页](https://github.com/Dongqiyu829/LianChat/releases) 下载。应用不会下载或安装更新包。
 - 选「本机文件助手」可加密保存本机文件与笔记，不联网同步。请记住密码，另存重要文件。
 - 选「模拟聊天」可直接体验，关闭窗口后重置。按 Ctrl + Shift + H 返回首页。
 - 首次使用桌面版时，原网页账号需要在相同服务器导入 .lian 备份。
 
-构建和验收见 [Windows 说明](docs/WINDOWS.md)。下方 Python 步骤只用于运行独立服务端。
+部署后，站点所有者可在构建机运行「生成主站版.cmd」打包。构建和验收见 [Windows 说明](docs/WINDOWS.md)。下方 Python 步骤只用于运行独立服务端。
 
 ## 浏览器与本机服务试用
 
@@ -84,6 +86,6 @@ docker compose -p lian-test up -d --build
 
 ## 开发
 
-运行 `python -m unittest discover -s tests -v`、`node --test tests/crypto.test.mjs` 和 `python mock_partner.py`。浏览器测试和打包见[测试记录](docs/TESTS.md)。
+运行 `python -m unittest discover -s tests -v`、`node --test tests/crypto.test.mjs tests/releases.test.mjs` 和 `python mock_partner.py`。浏览器测试和打包见[测试记录](docs/TESTS.md)。
 
 自有代码采用 [MIT](LICENSE)。安全问题请通过 GitHub 的私密漏洞报告功能提交（如已启用）。请勿在公开 Issue 上传聊天内容、账号备份、密钥或真实服务地址。

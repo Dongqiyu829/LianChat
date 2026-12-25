@@ -5,8 +5,13 @@ html,body{height:100%;overflow:auto;background:#fafbf9}
 .choices h1{margin:0;font-size:26px;font-weight:600;letter-spacing:2px}
 #connect{margin:40px 0 32px}
 #connect label{display:block;font-size:13px;margin-bottom:7px;color:#52615a}
-#connect input{background:white;border:1px solid #d4dcd7;padding:11px 13px}
-#connect input:focus{border-color:#1c805f;box-shadow:0 0 0 3px #e5f2eb}
+#connect .address-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;min-height:23px}
+#connect .address-row label{margin:0}
+#restore{color:#16674e;font-size:13px;padding:0 3px}
+#connect .auto{display:flex;align-items:center;gap:8px;cursor:pointer;margin:12px 0 0}
+#auto{accent-color:#197355;width:15px;height:15px;margin:0;padding:0;cursor:pointer}
+#connect #address{background:white;border:1px solid #d4dcd7;padding:11px 13px}
+#connect #address:focus{border-color:#1c805f;box-shadow:0 0 0 3px #e5f2eb}
 #connect .primary{display:flex;width:100%;padding:11px;margin-top:14px;background:#197355}
 #connect .primary:hover{background:#125a43}
 #error{display:block;margin-top:6px;color:#a33626;font-size:13px}

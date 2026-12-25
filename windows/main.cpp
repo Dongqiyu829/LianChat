@@ -3,6 +3,7 @@
 #define _WIN32_WINNT 0x0A00
 #include <windows.h>
 #include <shlobj.h>
+#include <shellapi.h>
 #include <shlwapi.h>
 #include <strsafe.h>
 #include <compressapi.h>
@@ -16,8 +17,12 @@ static ComPtr<ICoreWebView2Environment> env;
 static ComPtr<ICoreWebView2Controller> controller;
 static ComPtr<ICoreWebView2> view;
 static constexpr auto Home=L"https://home.lianchat.invalid/";
+static constexpr auto XindaoLaunchUrl=L"https://home.lianchat.invalid/start";
 static constexpr auto Local=L"https://local.lianchat.invalid/";
 static constexpr auto Demo=L"https://demo.lianchat.invalid/";
+static constexpr auto ReleaseInfo=L"https://api.github.com/repos/Dongqiyu829/LianChat/releases?per_page=15";
+static constexpr auto ReleasePage=L"https://github.com/Dongqiyu829/LianChat/releases";
+static constexpr auto NoticeRoot=L"https://notices.lianchat.invalid/";
 static constexpr auto Title=L"信道";
 static constexpr auto ClassName=L"LianChat.Desktop.v1";
 
@@ -68,6 +73,10 @@ static LRESULT CALLBACK proc(HWND h,UINT msg,WPARAM w,LPARAM l){
     case WM_MOVE: if(controller)controller->NotifyParentWindowPositionChanged();break;
     case WM_SETFOCUS: if(controller)controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);return 0;
     case WM_APP+1: if(view)view->Navigate(Home);return 0;
+    case WM_APP+2:
+        if(reinterpret_cast<INT_PTR>(ShellExecuteW(h,L"open",ReleasePage,nullptr,nullptr,SW_SHOWNORMAL))<=32)
+            MessageBoxW(h,L"无法打开默认浏览器。请手动访问\nhttps://github.com/Dongqiyu829/LianChat/releases",Title,MB_ICONINFORMATION);
+        return 0;
     case WM_DESTROY: PostQuitMessage(0);return 0;
     }
     return DefWindowProcW(h,msg,w,l);
@@ -109,13 +118,16 @@ static HRESULT respond(ICoreWebView2WebResourceRequestedEventArgs* args,const As
             }
         }
     }
+    const bool checkPage=asset&&!wcscmp(asset->path,L"/release-check.html");
     wchar_t headers[1024];
     StringCchPrintfW(headers,1024,
       L"Content-Type: %s\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n"
       L"Referrer-Policy: no-referrer\r\nPermissions-Policy: camera=(), microphone=(self), geolocation=()\r\n"
       L"Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; "
-      L"media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\n",
-      stream?asset->mime:L"text/plain");
+      L"media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; %s\r\n",
+      stream?asset->mime:L"text/plain",checkPage?
+      L"connect-src https://api.github.com/repos/Dongqiyu829/LianChat/releases; frame-ancestors https: http://127.0.0.1:8818":
+      L"connect-src 'self'; frame-ancestors 'none'; frame-src https://notices.lianchat.invalid/release-check.html");
     ComPtr<ICoreWebView2WebResourceResponse> response;
     HRESULT hr=env->CreateWebResourceResponse(stream.Get(),stream?200:403,stream?L"OK":L"Blocked",headers,&response);
     if(FAILED(hr)||FAILED(args->put_Response(response.Get())))return fail(L"无法加载内置资源。",E_FAIL);
@@ -131,8 +143,19 @@ static HRESULT resource(ICoreWebView2*,ICoreWebView2WebResourceRequestedEventArg
     PCWSTR path=route(uri.p);
     if(!path||!method.p)return respond(args,nullptr);
     bool home=hostIs(uri.p,path,Home);
-    bool embedded=home||hostIs(uri.p,path,Local)||hostIs(uri.p,path,Demo);
+    bool notices=hostIs(uri.p,path,NoticeRoot);
+    bool embedded=home||notices||hostIs(uri.p,path,Local)||hostIs(uri.p,path,Demo);
     bool get=!wcscmp(method.p,L"GET");
+    // Only the built-in frame can ask for anonymous release metadata.
+    if(get&&!wcscmp(uri.p,ReleaseInfo)&&(context==COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH||
+                                        context==COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST)){
+        ComPtr<ICoreWebView2HttpRequestHeaders> headers;
+        Text origin;
+        if(SUCCEEDED(req->get_Headers(&headers))&&SUCCEEDED(headers->GetHeader(L"Origin",&origin.p))&&
+           origin.p&&!wcscmp(origin.p,L"https://notices.lianchat.invalid"))return S_OK;
+        return respond(args,nullptr);
+    }
+    if(!wcscmp(path,L"/release-check.html")&&!notices)return respond(args,nullptr);
     if(!embedded&&(context==COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST||
                     context==COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH)){
         if(get&&(!wcscmp(path,L"/v1/info")||!wcscmp(path,L"/v1/ice")||!wcscmp(path,L"/integration/v1/services")||
@@ -141,7 +164,8 @@ static HRESULT resource(ICoreWebView2*,ICoreWebView2WebResourceRequestedEventArg
                                      !wcscmp(path,L"/v1/send")))return S_OK;
     }
     if(get){
-        if(!wcscmp(path,L"/"))path=home?L"/home.html":L"/index.html";
+        if(!wcscmp(uri.p,XindaoLaunchUrl))path=L"/home.html";
+        else if(!wcscmp(path,L"/"))path=home?L"/home.html":L"/index.html";
         for(const auto& a:assets)if(!wcscmp(path,a.path))return respond(args,&a);
     }
     return respond(args,nullptr);
@@ -152,9 +176,9 @@ static HRESULT navigate(ICoreWebView2*,ICoreWebView2NavigationStartingEventArgs*
     PCWSTR path=route(uri.p);
     BOOL redirected=TRUE;
     args->get_IsRedirected(&redirected);
-    if(!path||wcscmp(path,L"/")||redirected)return args->put_Cancel(TRUE);
+    if(!path||(wcscmp(path,L"/")&&wcscmp(uri.p,XindaoLaunchUrl))||redirected)return args->put_Cancel(TRUE);
     wchar_t title[350];
-    PCWSTR name=!wcscmp(uri.p,Home)?L"测试版":!wcscmp(uri.p,Local)?L"本机文件助手":
+    PCWSTR name=hostIs(uri.p,path,Home)?L"测试版":!wcscmp(uri.p,Local)?L"本机文件助手":
                  !wcscmp(uri.p,Demo)?L"模拟聊天":uri.p;
     StringCchPrintfW(title,350,L"信道  ·  %s",name);
     SetWindowTextW(window,title);
@@ -186,8 +210,16 @@ static HRESULT crashed(ICoreWebView2*,ICoreWebView2ProcessFailedEventArgs* args)
         return fail(L"窗口进程已退出，请重新打开信道。",E_FAIL);
     return S_OK;
 }
-static HRESULT denyPopup(ICoreWebView2*,ICoreWebView2NewWindowRequestedEventArgs* args){
-    return args->put_Handled(TRUE);
+static HRESULT openReleasePage(ICoreWebView2*,ICoreWebView2NewWindowRequestedEventArgs* args){
+    args->put_Handled(TRUE);
+    BOOL user=FALSE;
+    Text requested;
+    if(SUCCEEDED(args->get_IsUserInitiated(&user))&&user&&SUCCEEDED(args->get_Uri(&requested.p))&&
+       requested.p&&!wcscmp(requested.p,ReleasePage)){
+        // Never pass a remote URL, a download location, or any other parameter from the page.
+        PostMessageW(window,WM_APP+2,0,0);
+    }
+    return S_OK;
 }
 #define REQUIRE(call) do{HRESULT result=(call); if(FAILED(result))return fail(L"窗口初始化失败，请检查 Microsoft Edge WebView2 运行时。",result);}while(false)
 static HRESULT attach(HRESULT hr,ICoreWebView2Controller* c){
@@ -209,13 +241,20 @@ static HRESULT attach(HRESULT hr,ICoreWebView2Controller* c){
     EventRegistrationToken token{};
     REQUIRE(view->add_NavigationStarting(Callback<ICoreWebView2NavigationStartingEventHandler>(navigate).Get(),&token));
     REQUIRE(view->add_WebResourceRequested(Callback<ICoreWebView2WebResourceRequestedEventHandler>(resource).Get(),&token));
-    REQUIRE(view->AddWebResourceRequestedFilter(L"*",COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL));
-    REQUIRE(view->add_NewWindowRequested(Callback<ICoreWebView2NewWindowRequestedEventHandler>(denyPopup).Get(),&token));
+    // The older filter does not cover subresources in cross-origin frames.
+    ComPtr<ICoreWebView2_22> filters;
+    if(SUCCEEDED(view.As(&filters))){
+        REQUIRE(filters->AddWebResourceRequestedFilterWithRequestSourceKinds(
+            L"*",COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_DOCUMENT));
+    }else{
+        REQUIRE(view->AddWebResourceRequestedFilter(L"*",COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL));
+    }
+    REQUIRE(view->add_NewWindowRequested(Callback<ICoreWebView2NewWindowRequestedEventHandler>(openReleasePage).Get(),&token));
     REQUIRE(view->add_PermissionRequested(Callback<ICoreWebView2PermissionRequestedEventHandler>(permission).Get(),&token));
     REQUIRE(view->add_ProcessFailed(Callback<ICoreWebView2ProcessFailedEventHandler>(crashed).Get(),&token));
     REQUIRE(c->add_AcceleratorKeyPressed(Callback<ICoreWebView2AcceleratorKeyPressedEventHandler>(keypress).Get(),&token));
     resize(IsIconic(window)!=FALSE);
-    REQUIRE(view->Navigate(Home));
+    REQUIRE(view->Navigate(XindaoLaunchUrl));
     return S_OK;
 }
 static HRESULT initialized(HRESULT hr,ICoreWebView2Environment* e){

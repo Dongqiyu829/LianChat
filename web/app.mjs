@@ -31,7 +31,7 @@ function gate(useLocal=true) {
 }
 $('#resetGate').onclick=()=>gate(!vault)
 const chooseServer=desktop?()=>location.replace('https://home.lianchat.invalid/'):switchServer
-if(desktop)$('.switch').textContent='返回首页'
+if(desktop)$('.switch').textContent=offline?'返回首页':'切换服务器或离线使用'
 $('.switch').onclick=chooseServer
 $('#importBtn').onclick=()=>$('#backupFile').click()
 $('#backupFile').onchange=guard(async e=>{
@@ -81,8 +81,11 @@ $('#login').onsubmit=guard(async e=>{
 
 async function start() {
   if(!crypto.subtle)throw Error('请通过 HTTPS 或本机地址访问')
+  if(desktop&&!offline)$('#server').textContent='正在连接 '+location.host+'…'
   info=await api('info')
-  if(info.origin!==location.origin)throw Error('服务器来源不匹配')
+  if(info?.origin!==location.origin||typeof info.server!=='string'||!/^[0-9a-f]{32}$/.test(info.server)||typeof info.demo!=='boolean')
+    throw Error('服务器身份不匹配')
+  if(desktop&&!offline&&info.demo)throw Error('在线连接不接受模拟服务器')
   scope=info.origin+'/'+info.server
   storage='lian:'+scope
   $('#server').textContent=offline?'本机文件助手':location.host
@@ -438,4 +441,12 @@ document.addEventListener('visibilitychange',()=>{
 })
 window.addEventListener('pagehide',()=>calls?.stop())
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-start().catch(e=>{$('#server').textContent=desktop&&!offline?'无法连接服务器，请检查地址和网络后返回首页重试。':'启动失败 · '+e.message;console.error(e)})
+start().catch(e=>{
+  $('#server').textContent=desktop&&!offline?'无法连接或验证 '+location.host+'，请检查服务器地址和网络。':'启动失败 · '+e.message
+  if(desktop&&!offline) {
+    const retry=btn('重新连接',()=>location.reload(),'primary')
+    retry.id='retry'
+    $('.switch').before(retry)
+  }
+  console.error(e)
+})

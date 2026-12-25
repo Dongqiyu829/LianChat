@@ -31,17 +31,20 @@ def wait_for(fn,timeout=15):
     raise TimeoutError('Failed waiting for '+str(fn))
 
 @contextmanager
-def desktop(pw,folder,repeated=False):
+def desktop(pw,folder,repeated=False,*,source=None,expect_home=True,allow_github=False):
     if find():raise RuntimeError('Close the existing Xindao window before running isolated tests.')
     profile=folder/'profile'
     for old in profile.rglob('DevToolsActivePort'):old.unlink()
     binary=folder/'单文件 启动'/'信道.exe'
-    binary.parent.mkdir(exist_ok=True)
-    if not binary.exists():shutil.copyfile(ROOT/'windows/bin/信道.exe',binary)
+    binary.parent.mkdir(parents=True,exist_ok=True)
+    shutil.copyfile(source or ROOT/'windows/bin/信道.exe',binary)
     assert len(list(binary.parent.iterdir()))==1
     env={k:v for k,v in os.environ.items() if not k.upper().startswith(('PYTHON','WEBVIEW2_','CONDA'))}
     env.update(PATH=os.environ['SystemRoot']+r'\System32',WEBVIEW2_USER_DATA_FOLDER=str(profile),
                WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=0 --use-fake-device-for-media-stream --use-fake-ui-for-media-stream --disable-background-timer-throttling')
+    if not allow_github:
+        # Mock metadata locally, including the unreachable test server.
+        env['WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS']+=' --no-proxy-server --host-resolver-rules="MAP primary.xindao.test ~NOTFOUND,MAP api.github.com ~NOTFOUND"'
     startup=subprocess.STARTUPINFO()
     startup.dwFlags=subprocess.STARTF_USESHOWWINDOW
     startup.wShowWindow=0
@@ -63,8 +66,9 @@ def desktop(pw,folder,repeated=False):
         page.on('pageerror',lambda e:(errors.append(str(e)),print('page error',e,flush=True)))
         page.on('console',lambda m:print(m.type,m.text[:200],flush=True) if m.type=='error' else None)
         try:
-            page.locator('#welcome').wait_for()
-            print('Home ready incl. harness',round(time.monotonic()-start,2),flush=True)
+            if expect_home:
+                page.locator('#welcome').wait_for()
+                print('Home ready incl. harness',round(time.monotonic()-start,2),flush=True)
             if not repeated:
                 page.screenshot(path=OUT/'windows-home.png')
                 # A second launch should focus the first window and exit.
@@ -76,7 +80,8 @@ def desktop(pw,folder,repeated=False):
         except Exception:
             if not page.is_closed():
                 print('View:',page.url,page.locator('body').inner_text(timeout=2000)[:280],flush=True)
-                page.screenshot(path=OUT/'window-error.png',timeout=3000)
+                try:page.screenshot(path=OUT/'window-error.png',timeout=3000)
+                except Exception as error:print('Diagnostic screenshot unavailable',type(error).__name__)
             raise
     finally:
         hwnd=find()
@@ -109,13 +114,19 @@ def main():
     with ExitStack() as stack:
         folder=Path(stack.enter_context(tempfile.TemporaryDirectory(ignore_cleanup_errors=True)))
         pw=stack.enter_context(sync_playwright())
-        with desktop(pw,folder) as p:
+        previous=None
+        if '--from-beta2' in sys.argv:
+            import hashlib
+            previous=ROOT/'windows/out/verified-beta2.exe'
+            if hashlib.sha256(previous.read_bytes()).hexdigest()!='8373d476bfb4c34a5e8a6dca63b81fd386ecd1e9d6b4dca84fea9e49a58cc396':
+                raise RuntimeError('Expected the previously verified beta.2 build')
+        with desktop(pw,folder,source=previous) as p:
             expect(p.locator('h1')).to_have_text('信道')
             p.click('#about')
             expect(p.locator('#licenses')).to_contain_text('GNU LESSER GENERAL')
             p.click('#done')
             p.fill('#address','http://example.org')
-            p.click('#connect button')
+            p.click('#connect .primary')
             expect(p.locator('#error')).to_be_visible()
             p.click('#sample')
             p.locator('main').wait_for()
@@ -167,6 +178,7 @@ def main():
             assert (target/'示例.bin').read_bytes()==data
             home(p)
             print('PASS password, persistent encrypted note and file round trip',flush=True)
+            if previous:print('PASS beta.2 profile after replacing only the EXE',flush=True)
             p.click('#sample')
             p.locator('main').wait_for()
             expect(p.locator('#messages')).not_to_contain_text('模拟测试 123')
@@ -174,7 +186,7 @@ def main():
             if '--offline-only' not in sys.argv:
                 url=launch(stack,8818)
                 p.fill('#address',url)
-                p.click('#connect button')
+                p.click('#connect .primary')
                 signup(p,'桌面甲')
                 edge=pw.chromium.launch(channel='msedge',headless=True,args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
                 stack.callback(edge.close)

@@ -4,18 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>信道</title>
+<meta name="xindao-primary" content="">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/home.css">
 <link rel="icon" href="/logo.svg">
 </head>
 <body>
-<main id="welcome">
+<main id="welcome" hidden>
  <section class="choices">
   <header><img src="/logo.svg" width="42" height="42" alt=""><h1>信道</h1></header>
   <form id="connect">
-   <label for="address">服务器地址</label>
+   <div class="address-row"><label for="address">服务器地址</label><button type="button" id="restore" hidden>填入主站地址</button></div>
    <input id="address" type="url" autocomplete="off" spellcheck="false" placeholder="https://chat.example.org" required>
    <span id="error" role="alert" hidden></span>
+   <label class="auto" for="auto"><input id="auto" type="checkbox">启动时连接此服务器</label>
    <button class="primary" type="submit">连接</button>
   </form>
   <nav>
@@ -32,7 +34,10 @@
  </section>
 </main>
 <dialog id="notice"><header><b>关于信道</b><button id="done">关闭</button></header>
-<div id="content"><p>Windows x64 · 0.1.0-beta.2</p>
+<div id="content"><p>Windows x64 · 0.1.0-beta.3</p>
+<div class="release-actions"><button id="check-version">检查新版本</button>
+<a href="https://github.com/Dongqiyu829/LianChat/releases" rel="noopener noreferrer" target="_blank">GitHub 发布页 ↗</a></div>
+<small id="version-status" role="status">只提示新版本，需手动前往 GitHub 下载。</small>
 <p>本版本尚未通过独立安全审计。请仅连接你信任的站点。私钥长期使用，消息没有前向保密。请勿传输敏感资料。</p>
 <p>本机文件助手没有云端副本。请保存好密码并另存重要文件。模拟角色仅供测试。按 Ctrl + Shift + H 可回到首页并锁定会话。</p>
 <details><summary>开源组件和第三方许可</summary><pre id="licenses"></pre></details></div></dialog>

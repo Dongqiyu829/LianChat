@@ -1,0 +1,10 @@
+#release-note{position:fixed;right:18px;top:14px;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #d8e7df;border-radius:10px;box-shadow:0 4px 20px #14372610;padding:6px 6px 6px 14px;max-width:90vw;z-index:5}
+#inbox #release-note{position:static;box-shadow:none;margin:6px 12px 0;justify-content:space-between;gap:6px;padding:4px 5px 4px 10px}
+#inbox #release-note a{font-size:12px}
+#release-note a{font-size:13px;text-decoration:none;color:#18694e}
+#release-note a:hover{text-decoration:underline}
+#release-note button{font-size:20px;line-height:1;padding:7px;color:#536760}
+#version-status{font-size:13px}
+#check-version{font-size:14px}
+.release-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.release-actions a{font-size:14px;color:#18694e}

@@ -1,5 +1,8 @@
 """Build x64 with MSVC. Python is only used by the build machine."""
 from pathlib import Path
+import argparse
+import re
+from primary import main_origin, verify_server
 import ctypes as c
 import hashlib
 import os
@@ -12,8 +15,24 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[1]
 WIN=ROOT/'windows'
 OUT=WIN/'out'
-BIN=WIN/'bin'
-for path in (OUT,BIN):path.mkdir(exist_ok=True)
+parser=argparse.ArgumentParser(description='Build the Windows client. Only a public HTTPS origin may be included.')
+source=parser.add_mutually_exclusive_group()
+source.add_argument('--main-server',metavar='HTTPS_ORIGIN',help='Embed this public site root for new users')
+source.add_argument('--prompt',action='store_true',help='Ask for the public site and verify it before building')
+parser.add_argument('--out-dir',type=Path,help='Alternate destination for isolated builds and tests')
+options=parser.parse_args()
+try:
+    if options.prompt:
+        primary=main_origin(input('请输入信道主服务器的 HTTPS 根地址（不要输入邀请码或密钥）\n> ').strip())
+        verify_server(primary)
+    elif options.main_server is not None:
+        primary=main_origin(options.main_server)
+    else:
+        primary=''
+except ValueError as error:
+    parser.error(str(error))
+BIN=options.out_dir.resolve() if options.out_dir else WIN/'bin'/('主站版' if primary else '')
+for path in (OUT,BIN):path.mkdir(parents=True,exist_ok=True)
 os.chdir(OUT)
 VERSION='1.0.4443.33'
 SHA='a570cb0767db31c525040c4f889aa32cedbd71ff92d5fc2e0e98b85f9530d44b'
@@ -42,9 +61,18 @@ def pack(data,mode):
 assets={}
 for name in ['index.html','style.css','logo.svg','api.mjs','app.mjs','calls.mjs','crypto.mjs','ui.mjs','demo.mjs','vendor/openpgp.min.mjs']:
     assets[name]=(web/name).read_bytes()
-for name in ['home.html','home.mjs','home.css','local.mjs']:assets[name]=(WIN/name).read_bytes()
+for name in ['home.html','home.mjs','home.css','local.mjs','release-version.mjs','release-notice.mjs','release-check.mjs','release-check.html','release.css']:assets[name]=(WIN/name).read_bytes()
+version=re.search(rb'VALUE "FileVersion", "([^"]+)"',(WIN/'version.rc').read_bytes()).group(1)
+if b"current='v"+version+b"'" not in assets['release-version.mjs'] or version not in assets['home.html']:
+    raise ValueError('Windows version mismatch between metadata, about dialog and notification code')
+marker=b'<meta name="xindao-primary" content="">'
+if assets['home.html'].count(marker)!=1:raise ValueError('Missing primary origin slot')
+assets['home.html']=assets['home.html'].replace(marker,marker.replace(b'content=""',b'content="'+primary.encode('ascii')+b'"'))
 assets['index.html']=assets['index.html'].replace(b'<head>',b'<head><meta name="lian-windows">').replace(
     b'<link rel="manifest" href="/app.webmanifest">',b'').replace(b'<link rel="apple-touch-icon" href="/icon192.png">',b'')
+for page in ('home.html','index.html'):
+    assets[page]=assets[page].replace(b'</head>',b'<link rel="stylesheet" href="/release.css"></head>').replace(
+        b'</body>',b'<script type="module" src="/release-notice.mjs"></script></body>')
 assets['licenses.txt']=b'\n\n'.join(p.read_bytes() for p in [
     ROOT/'LICENSE',ROOT/'docs/THIRD_PARTY.md',web/'vendor/LICENSE',web/'vendor/GPL-3.0',
     Path('LICENSE.txt'),Path('NOTICE.txt')])
@@ -70,5 +98,9 @@ if not vs:raise RuntimeError('Install the Visual Studio C++ desktop workload')
 vcvars=Path(vs)/'VC/Auxiliary/Build/vcvars64.bat'
 subprocess.run([os.environ['COMSPEC'],'/d','/c',str(WIN/'compile.cmd'),str(vcvars)],check=True)
 exe=BIN/'信道.exe'
-shutil.copyfile('client.exe',exe)
+# A running executable should remain intact if Windows prevents replacement.
+staged=exe.with_suffix('.exe.new')
+shutil.copyfile('client.exe',staged)
+os.replace(staged,exe)
+print('Main server:',primary or '(none)')
 print(exe,exe.stat().st_size,hashlib.sha256(exe.read_bytes()).hexdigest())

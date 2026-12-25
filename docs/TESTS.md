@@ -1,6 +1,10 @@
 # 信道测试记录
 
-Windows 单文件版和 0.1.0-beta.2 结果见 [Windows 验收](WINDOWS.md)。
+Windows 单文件版和 0.1.0-beta.3 结果见 [Windows 验收](WINDOWS.md)。
+
+## 0.1.0-beta.3
+
+Python 11 项通过，覆盖主站地址校验、拒绝重定向、服务器隔离、成员权限、恢复与接口契约。Node 6 项通过，覆盖加密、文件完整性、密码与版本比较。模拟合作方只使用公开接口样例，尚未联调真实服务。Windows 专项测试使用独立的 WebView2 临时配置，模拟发布信息不会发到 GitHub。
 
 ## 0.1.0-beta.1 验收记录
 
@@ -23,7 +27,7 @@ Windows 单文件版和 0.1.0-beta.2 结果见 [Windows 验收](WINDOWS.md)。
 ```sh
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
-node --test tests/crypto.test.mjs
+node --test tests/crypto.test.mjs tests/releases.test.mjs
 python mock_partner.py
 python -m pip install playwright
 python tests/browser.py
