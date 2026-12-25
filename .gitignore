@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.runtime/
+data/
+.env*
+.venv/
+*.pem
+*.key
+*.log
+*.tgz
+npm.json
+*.zip
+*.lian
+test-output/
+*.sqlite*

@@ -1,0 +1,4 @@
+{$LIAN_HOST} {
+    header Strict-Transport-Security "max-age=2592000"
+    reverse_proxy relay:8818
+}
